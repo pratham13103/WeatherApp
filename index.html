@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather Dashboard</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      transition: background 0.8s ease;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* THEMES */
+    body.sunny { 
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+    body.rainy { 
+      background: linear-gradient(135deg, #434343 0%, #000000 100%);
+    }
+    body.snowy { 
+      background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+    }
+    body.windy { 
+      background: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+    }
+    body.cloudy { 
+      background: linear-gradient(135deg, #757f9a 0%, #d7dde8 100%);
+    }
+
+    /* RAIN ANIMATION */
+    .rain {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .raindrop {
+      position: absolute;
+      width: 2px;
+      height: 40px;
+      background: linear-gradient(transparent, rgba(255, 255, 255, 0.6));
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(100vh);
+      }
+    }
+
+    /* SNOW ANIMATION */
+    .snow {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .snowflake {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: white;
+      border-radius: 50%;
+      opacity: 0.8;
+      animation: snowfall linear infinite;
+    }
+
+    @keyframes snowfall {
+      to {
+        transform: translateY(100vh) rotate(360deg);
+      }
+    }
+
+    /* HEADER */
+    header {
+      padding: 40px 20px 30px;
+      display: flex;
+      justify-content: center;
+      position: relative;
+      z-index: 10;
+    }
+
+    .header-content {
+      width: 100%;
+      max-width: 800px;
+      text-align: center;
+    }
+
+    .app-title {
+      font-size: 42px;
+      font-weight: 700;
+      color: white;
+      text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.3);
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+    }
+
+    .app-subtitle {
+      font-size: 16px;
+      color: rgba(255, 255, 255, 0.85);
+      text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.2);
+      margin-bottom: 25px;
+      font-weight: 400;
+    }
+
+    .search-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    input {
+      width: 100%;
+      padding: 18px 24px;
+      border-radius: 50px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      outline: none;
+      font-size: 16px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+    }
+
+    input:focus {
+      border-color: rgba(255, 255, 255, 0.6);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+      transform: translateY(-2px);
+    }
+
+    input::placeholder {
+      color: #888;
+    }
+
+    /* HERO CARD */
+    .hero-card {
+      min-height: 350px;
+      margin: 20px auto;
+      max-width: 900px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      display: none;
+      align-items: center;
+      padding: 40px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+      position: relative;
+      z-index: 10;
+      transition: all 0.3s ease;
+    }
+
+    .hero-card.visible {
+      display: flex;
+    }
+
+    .hero-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.2);
+    }
+
+    .hero-left {
+      width: 180px;
+      height: 180px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.1) 100%);
+      margin-right: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 90px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      flex-shrink: 0;
+    }
+
+    .hero-right {
+      flex: 1;
+    }
+
+    .hero-right h1 {
+      font-size: 42px;
+      color: white;
+      text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.2);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .hero-weather-main {
+      font-size: 22px;
+      color: rgba(255, 255, 255, 0.9);
+      margin: 10px 0 20px 0;
+      text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.15);
+      font-weight: 500;
+    }
+
+    .hero-details {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .detail-item {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(10px);
+      padding: 15px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .detail-label {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.75);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .detail-value {
+      font-size: 20px;
+      color: white;
+      font-weight: 600;
+      text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.15);
+    }
+
+    /* SECTIONS */
+    section {
+      padding: 30px 20px;
+      position: relative;
+      z-index: 10;
+    }
+
+    section h2 {
+      color: white;
+      font-size: 24px;
+      margin-bottom: 18px;
+      text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.2);
+      font-weight: 600;
+    }
+
+    .horizontal-cards {
+      display: flex;
+      gap: 20px;
+      overflow-x: auto;
+      padding: 10px 0;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.5) transparent;
+    }
+
+    .horizontal-cards::-webkit-scrollbar {
+      height: 8px;
+    }
+
+    .horizontal-cards::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+    }
+
+    .horizontal-cards::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.5);
+      border-radius: 10px;
+    }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 25px;
+    }
+
+    /* CITY CARD */
+    .city-card {
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(15px);
+      padding: 20px;
+      border-radius: 16px;
+      cursor: pointer;
+      min-width: 180px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .city-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, transparent 100%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .city-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    .city-card:hover::before {
+      opacity: 1;
+    }
+
+    .city-card h3 {
+      font-size: 20px;
+      color: white;
+      margin-bottom: 10px;
+      text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2);
+      font-weight: 600;
+    }
+
+    .city-card p {
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 14px;
+      margin: 6px 0;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.15);
+      font-weight: 500;
+    }
+
+    .city-card p:last-child {
+      font-size: 24px;
+      font-weight: 700;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 768px) {
+      .app-title {
+        font-size: 32px;
+      }
+
+      .app-subtitle {
+        font-size: 14px;
+      }
+
+      .hero-card {
+        flex-direction: column;
+        padding: 30px 25px;
+        text-align: center;
+        min-height: auto;
+      }
+
+      .hero-left {
+        margin-right: 0;
+        margin-bottom: 20px;
+        width: 140px;
+        height: 140px;
+        font-size: 70px;
+      }
+
+      .hero-right h1 {
+        font-size: 32px;
+      }
+
+      .hero-weather-main {
+        font-size: 18px;
+      }
+
+      .hero-details {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .detail-value {
+        font-size: 18px;
+      }
+
+      .grid-cards {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      }
+    }
+  </style>
+</head>
+<body class="sunny">
+
+<header>
+  <div class="header-content">
+    <h1 class="app-title">⛅ Weather App</h1>
+    <p class="app-subtitle">Real-time weather updates for cities worldwide</p>
+    <div class="search-wrapper">
+      <input id="searchInput" placeholder="🔍 Search for a city..." />
+    </div>
+  </div>
+</header>
+
+<!-- TOP HERO CARD -->
+<section id="heroCard" class="hero-card">
+  <div class="hero-left" id="heroIcon">☀️</div>
+  <div class="hero-right">
+    <h1 id="heroCity">Loading...</h1>
+    <p class="hero-weather-main" id="heroWeather">—</p>
+    <div class="hero-details">
+      <div class="detail-item">
+        <div class="detail-label">Temperature</div>
+        <div class="detail-value" id="heroTemp">—</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Feels Like</div>
+        <div class="detail-value" id="heroFeels">—</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Humidity</div>
+        <div class="detail-value" id="heroHumidity">—</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Wind Speed</div>
+        <div class="detail-value" id="heroWind">—</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Pressure</div>
+        <div class="detail-value" id="heroPressure">—</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Visibility</div>
+        <div class="detail-value" id="heroVisibility">—</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RECENTLY VISITED -->
+<section class="horizontal-section">
+  <h2>📍 Recently Visited</h2>
+  <div id="recentContainer" class="horizontal-cards"></div>
+</section>
+
+<!-- ALL CITIES -->
+<section>
+  <h2>🌍 Top Cities</h2>
+  <div id="cityContainer" class="grid-cards"></div>
+</section>
+
+<script>
+const API_KEY = "45b1f77ea62c4ad9714af0136990d997";
+
+const TOP_CITIES = [
+  "Mumbai", "Delhi", "Bangalore", "Chennai", "Pune", "Hyderabad",
+  "London", "Paris", "New York", "Tokyo", "Sydney", "Dubai"
+];
+
+const heroCity = document.getElementById("heroCity");
+const heroWeather = document.getElementById("heroWeather");
+const heroTemp = document.getElementById("heroTemp");
+const heroFeels = document.getElementById("heroFeels");
+const heroHumidity = document.getElementById("heroHumidity");
+const heroWind = document.getElementById("heroWind");
+const heroPressure = document.getElementById("heroPressure");
+const heroVisibility = document.getElementById("heroVisibility");
+const heroIcon = document.getElementById("heroIcon");
+
+const cityContainer = document.getElementById("cityContainer");
+const recentContainer = document.getElementById("recentContainer");
+const searchInput = document.getElementById("searchInput");
+
+let recentCities = [];
+
+const weatherEmojis = {
+  Clear: "☀️",
+  Clouds: "☁️",
+  Rain: "🌧️",
+  Drizzle: "🌦️",
+  Thunderstorm: "⛈️",
+  Snow: "❄️",
+  Mist: "🌫️",
+  Fog: "🌫️",
+  Haze: "🌫️"
+};
+
+/* FETCH */
+async function fetchWeather(city) {
+  try {
+    const res = await fetch(
+      `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}`
+    );
+    return res.json();
+  } catch (error) {
+    console.error("Error fetching weather:", error);
+    return null;
+  }
+}
+
+/* HERO UPDATE */
+function updateHero(data) {
+  const heroCard = document.getElementById("heroCard");
+  heroCard.classList.add("visible");
+  
+  heroCity.innerText = data.name;
+  heroWeather.innerText = data.weather[0].description.charAt(0).toUpperCase() + data.weather[0].description.slice(1);
+  heroTemp.innerText = `${(data.main.temp - 273.15).toFixed(1)}°C`;
+  heroFeels.innerText = `${(data.main.feels_like - 273.15).toFixed(1)}°C`;
+  heroHumidity.innerText = `${data.main.humidity}%`;
+  heroWind.innerText = `${data.wind.speed} m/s`;
+  heroPressure.innerText = `${data.main.pressure} hPa`;
+  heroVisibility.innerText = `${(data.visibility / 1000).toFixed(1)} km`;
+  
+  const weatherType = data.weather[0].main;
+  heroIcon.innerText = weatherEmojis[weatherType] || "🌤️";
+
+  applyTheme(weatherType);
+  addRecent(data.name);
+}
+
+/* THEME */
+function applyTheme(type) {
+  document.body.className = "";
+  
+  // Remove existing weather effects
+  const existingRain = document.querySelector('.rain');
+  const existingSnow = document.querySelector('.snow');
+  if (existingRain) existingRain.remove();
+  if (existingSnow) existingSnow.remove();
+
+  if (type.includes("Rain") || type.includes("Drizzle") || type.includes("Thunderstorm")) {
+    document.body.classList.add("rainy");
+    createRain();
+  } else if (type.includes("Snow")) {
+    document.body.classList.add("snowy");
+    createSnow();
+  } else if (type.includes("Cloud")) {
+    document.body.classList.add("cloudy");
+  } else if (type.includes("Wind")) {
+    document.body.classList.add("windy");
+  } else {
+    document.body.classList.add("sunny");
+  }
+}
+
+/* CREATE RAIN */
+function createRain() {
+  const rainContainer = document.createElement('div');
+  rainContainer.className = 'rain';
+  
+  for (let i = 0; i < 100; i++) {
+    const drop = document.createElement('div');
+    drop.className = 'raindrop';
+    drop.style.left = Math.random() * 100 + '%';
+    drop.style.animationDuration = (Math.random() * 0.5 + 0.5) + 's';
+    drop.style.animationDelay = Math.random() * 2 + 's';
+    rainContainer.appendChild(drop);
+  }
+  
+  document.body.appendChild(rainContainer);
+}
+
+/* CREATE SNOW */
+function createSnow() {
+  const snowContainer = document.createElement('div');
+  snowContainer.className = 'snow';
+  
+  for (let i = 0; i < 50; i++) {
+    const flake = document.createElement('div');
+    flake.className = 'snowflake';
+    flake.style.left = Math.random() * 100 + '%';
+    flake.style.animationDuration = (Math.random() * 3 + 2) + 's';
+    flake.style.animationDelay = Math.random() * 5 + 's';
+    flake.style.width = flake.style.height = (Math.random() * 5 + 5) + 'px';
+    snowContainer.appendChild(flake);
+  }
+  
+  document.body.appendChild(snowContainer);
+}
+
+/* CARD CREATION */
+async function createCard(city, container) {
+  const data = await fetchWeather(city);
+  if (!data || data.cod !== 200) return;
+
+  const card = document.createElement("div");
+  card.className = "city-card";
+  
+  const weatherType = data.weather[0].main;
+  const emoji = weatherEmojis[weatherType] || "🌤️";
+  
+  card.innerHTML = `
+    <h3>${data.name}</h3>
+    <p>${emoji} ${data.weather[0].main}</p>
+    <p>${(data.main.temp - 273.15).toFixed(1)}°C</p>
+  `;
+
+  card.onclick = () => updateHero(data);
+  container.appendChild(card);
+}
+
+/* RECENT */
+function addRecent(city) {
+  if (!recentCities.includes(city)) {
+    recentCities.unshift(city);
+    if (recentCities.length > 6) recentCities.pop();
+
+    recentContainer.innerHTML = "";
+    recentCities.forEach(c => createCard(c, recentContainer));
+  }
+}
+
+/* SEARCH */
+searchInput.addEventListener("keydown", async e => {
+  if (e.key === "Enter" && searchInput.value.trim()) {
+    const data = await fetchWeather(searchInput.value.trim());
+    if (data && data.cod === 200) {
+      updateHero(data);
+      searchInput.value = "";
+    } else {
+      alert("City not found. Please try again.");
+    }
+  }
+});
+
+/* LOAD INITIAL */
+async function initialize() {
+  // Don't load hero by default - only show on search
+  // Load all city cards
+  TOP_CITIES.forEach(city => createCard(city, cityContainer));
+}
+
+initialize();
+</script>
+</body>
+</html>
